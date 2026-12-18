@@ -73,7 +73,21 @@ else
   dest="$HOME/.local/bin/$NAME"
   mkdir -p "$(dirname "$dest")"
   mv "$tmp" "$dest"
-  echo "Note: make sure $HOME/.local/bin is in your PATH."
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *)
+      # The file the user's login shell reads, and the line that puts the folder on its PATH.
+      line='export PATH="$HOME/.local/bin:$PATH"'
+      case "${SHELL##*/}" in
+        zsh) rc="$HOME/.zshrc" ;;
+        bash) if [ "$os" = "darwin" ]; then rc="$HOME/.bash_profile"; else rc="$HOME/.bashrc"; fi ;;
+        fish) rc="$HOME/.config/fish/config.fish"; line='fish_add_path $HOME/.local/bin' ;;
+        *) rc="$HOME/.profile" ;;
+      esac
+      echo "$HOME/.local/bin is not in your PATH. Add it, then open a new terminal:"
+      echo "  echo '$line' >> $rc"
+      ;;
+  esac
 fi
 
 echo "Installed: $dest"

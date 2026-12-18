@@ -1,8 +1,7 @@
 # yumi-code
 
 yumi-code is an AI coding agent for your terminal. It reads your project, edits files, runs commands and works through
-a task with you, on the model you choose. It is a single static binary with no runtime to install, and it sends no
-usage statistics.
+a task with you, on the model you choose. It is a single static binary with no runtime to install.
 
 It is compatible with everything:
 
@@ -13,8 +12,29 @@ It is compatible with everything:
 - coming soon: the **ChatGPT subscription**, the **OpenAI Responses** format, and the **Claude subscription** through
   a local gateway built into the same binary.
 
-A Yumi account is required to start an agent, whatever the provider: the first launch in a terminal signs you in
-through your browser (`yumi-code account login`), and a server, a CI job or a container sets `YUMI_ACCOUNT_KEY`.
+A Yumi account is required to start an agent, whatever the provider. It is free: create one at
+<https://app.yumi-lab.com/accounts/signup/>, or simply sign in with a new e-mail address. The first launch in a
+terminal signs you in through your browser (`yumi-code account login`). The free plan runs the harness with your own
+keys and local models; Yumi models outside your plan are refused with the plan that has them and where to subscribe.
+
+```sh
+yumi-code account login                          # sign in (or create the account) in the browser
+printf %s "$KEY" | yumi-code account login --key-stdin   # sign in with an account key, no browser
+yumi-code account status                         # which account this computer uses (--json for scripts)
+yumi-code account logout
+```
+
+A server, a CI job or a container sets `YUMI_ACCOUNT_KEY` to an account key instead (it takes the place of the
+account signed in on the machine). Account keys are created on <https://app.yumi-lab.com>.
+
+For each model call, whatever the provider, yumi-code sends your Yumi account one usage line: when the call ended,
+the session id, the model id (when a local server names the model by its file, only the file's name), the kind of
+provider (`anthropic`, `openai`, `zai`, `deepseek`, `local`, `yumi`, `other`…, read from the provider's address), the
+input, output, cache-read and cache-write token counts, the call's duration and the yumi-code version. It never sends
+your prompts, the model's answers, your code, the names or paths of your files, your API keys, your provider's address
+or the name you gave it. The lines wait in `~/.yumi/usage-outbox.jsonl` and leave in the background; a failed send is
+written to `~/.yumi/usage-report.log`. Your own lines are listed at `/v1/account/harness-usage.csv` on the Yumi API,
+read with your account key.
 
 ## Install
 
@@ -90,7 +110,8 @@ YUMI_PROVIDER_ZAI_API_KEY=...
 YUMI_PROVIDER_ZAI_MODELS=glm-4.6
 ```
 
-Then `yumi-code --model zai:glm-4.6`. Z.ai also serves the Anthropic format: `ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`
+Then `yumi-code --model zai:glm-4.6`. With the GLM Coding Plan subscription, the base URL is
+`https://api.z.ai/api/coding/paas/v4` (same key and models). Z.ai also serves the Anthropic format: `ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`
 with `ANTHROPIC_AUTH_TOKEN=<your key>`.
 
 ### DeepSeek
@@ -120,7 +141,9 @@ YUMI_PROVIDER_YUMI_API_KEY=...
 ```
 
 Then `yumi-code models --refresh yumi` lists the models your Yumi account serves, and `yumi-code --model yumi:<model>`
-uses one.
+uses one. `yumi-code models --json` gives each Yumi model's offer as the gateway states it, under
+`providers[].models[]`: `ref`, `included` (in your plan), and for a model your plan does not include, `available_from`
+(`plan`, `prices`, `subscribe_url`).
 
 ### Local models
 
